@@ -14,7 +14,7 @@
 
 module "deploy-prod" {
   source                 = "../../modules/deploy"
-  project_id             = "PROJECT_ID"
-  data_quality_spec_file = "rules/orders.dev.yaml"
+  project_id             = "cs-poc-b9mpzpactsxkmxlodtwiale"
+  data_quality_spec_file = "rules/satl.yaml"
   environment            = "prod"
 }

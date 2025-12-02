@@ -1,0 +1,44 @@
+rules:
+  - name: "dq-1002-order-id-should-not-contain-duplicate-values-in-mds-ord"
+    dimension: UNIQUENESS
+    type: sql_assertion
+    description: "DQ Score- \n(# of transactions when digl_ord_id is unique) / (total # of transactions)\n\nDatasource- GDB\
+      \ Prod\nFact Table- idap_restricted.mds_ord_dtl\nAttribute- srce_ord_id"
+    sql_statement: |-
+      -- Translated from REDSHIFT to BigQuery using sqlglot
+      -- Source: 1002_Order_ID_should_not_contain_duplicate_values_in_MDS_order_detail_table.sql
+      -- Note: Please review for correctness, especially complex functions
+
+      WITH counts AS (
+        SELECT
+          busn_dt,
+          c.ctry_na AS market,
+          srce_ord_id,
+          mds_trn_itm_ln_seq_nu,
+          COUNT(*) AS cnt
+        FROM `${project_id}.idap_restricted.mds_ord_dtl` AS mod2
+        LEFT JOIN `${project_id}.rmdw_tables.ctry` AS c
+          ON CAST(mod2.terr_cd AS STRING) = CAST(c.ctry_iso_nu AS STRING)
+        WHERE
+          DATE(mod2.busn_dt) >= DATE_SUB(CURRENT_DATE, INTERVAL (
+            INTERVAL '90' DAY
+          ) DAY)
+          AND DATE(mod2.busn_dt) < CURRENT_DATE
+        GROUP BY
+          1,
+          2,
+          3,
+          4
+      )
+      SELECT
+        busn_dt,
+        market,
+        SUM(CASE WHEN cnt = 1 THEN cnt ELSE 0 END) AS total_valid,
+        SUM(cnt) AS total,
+        (
+          total_valid / CAST(total AS FLOAT64)
+        ) * 100 AS valid_perc
+      FROM counts
+      GROUP BY
+        1,
+        2
